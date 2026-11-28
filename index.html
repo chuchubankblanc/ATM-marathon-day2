@@ -39,6 +39,10 @@ header p{margin:2px 0 0;color:var(--muted);font-size:.82rem}
 .kmrow{display:flex;gap:6px;align-items:center}
 .kmrow input{flex:1;min-width:0;font:inherit;font-size:1.1rem;padding:8px 10px;border:1px solid #e0b93a;border-radius:10px;background:#fff;color:#222}
 .kmrow button{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid #e0b93a;background:#fff;color:#5c4400;cursor:pointer}
+.kmseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.kmseg button{font:inherit;font-weight:700;padding:6px;border-radius:10px;border:1px solid #e0b93a;background:#fff;color:#5c4400;cursor:pointer}
+.kmseg button[aria-pressed="true"]{color:#fff;border-color:transparent}
+.kmseg button[data-r="42"][aria-pressed="true"]{background:var(--r42,#e8590c)}.kmseg button[data-r="10"][aria-pressed="true"]{background:var(--r10,#7048e8)}.kmseg button[data-r="5"][aria-pressed="true"]{background:var(--r5,#2f9e44)}
 .kmq{display:flex;flex-wrap:wrap;gap:4px}.kmq button{font:inherit;font-size:.75rem;padding:3px 8px;border-radius:99px;border:1px solid #e0b93a;background:#fff;color:#5c4400;cursor:pointer}
 .kmout{display:grid;gap:6px}.kmout .hd{font-size:.82rem;color:#5c4400}
 .kmout .hl{font-size:.8rem;color:#333;display:flex;justify-content:space-between;gap:8px;padding:4px 2px;border-top:1px dashed #e9d48a}
@@ -207,11 +211,12 @@ input:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{o
       <div id="dashMapSlot"></div>
       <aside class="dpanel">
         <div class="kmbox">
-          <label for="dkm">ผู้วิ่ง (42K) อยู่ที่กิโลเมตร… ใกล้ใคร?</label>
+          <label for="dkm">ผู้วิ่งอยู่ที่กิโลเมตร… ใกล้ใคร?</label>
+          <div class="kmseg" id="dkmR" role="group" aria-label="เลือกระยะ"><button type="button" data-r="42" aria-pressed="true">42K</button><button type="button" data-r="10" aria-pressed="false">10K</button><button type="button" data-r="5" aria-pressed="false">5K</button></div>
           <div class="kmrow"><input id="dkm" type="number" inputmode="decimal" min="0" max="42.2" step="0.1" placeholder="เช่น 23 หรือ 23.5"><button id="dkmX" type="button">ล้าง</button></div>
           <div class="kmq" id="dkmQ"></div>
           <div class="kmout" id="dkmOut" hidden></div>
-          <div class="kmhint">อ้างอิงหลักกิโลเมตร 42K จากแผนที่ KMZ (กม. 0 = 42K Start, 42.2 = Finish) · ทศนิยมคำนวณตำแหน่งระหว่างหลัก · ระยะเป็นเส้นตรง · 10K/5K ไม่มีหลัก กม. ในแผนที่</div>
+          <div class="kmhint" id="dkmH"></div>
         </div>
         <input type="search" id="dq" placeholder="ค้นหาชื่อหน่วย สถานที่ ผู้ประสาน หรือเบอร์" autocomplete="off">
         <div class="stats" id="stats"></div>
@@ -472,29 +477,41 @@ function drawDash(s,u){
   {const x=X(BASE.lo),y=Y(BASE.la),a=7*u;s.push(`<rect x="${x-a}" y="${y-a}" width="${2*a}" height="${2*a}" fill="${css("--base")}" stroke="#fff" stroke-width="${1.5*u}" transform="rotate(45 ${x} ${y})"/>`);}
   SORTED.forEach(p=>{if(!visible(p))return;const i=DATA.units.indexOf(p),x=X(p.lo),y=Y(p.la),sel=i===dSel,r=(sel?12:9)*u,c=css(TCOL[p.t]);
     s.push(`<g data-u="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${r+4*u}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="${2*u}"/><text x="${x}" y="${y+3.6*u*(sel?1.25:1)}" text-anchor="middle" font-size="${(sel?12:10)*u}" font-weight="700" font-family="IBM Plex Mono,monospace" fill="#fff">${p._no}</text></g>`);});
-  if(dKm){const x=X(dKm.lo),y=Y(dKm.la);s.push(`<g pointer-events="none"><circle cx="${x}" cy="${y}" r="${16*u}" fill="#ffd43b" opacity=".35"/><path d="M${x} ${y} l${-9*u} ${-14*u} a${10*u} ${10*u} 0 1 1 ${18*u} 0 z" fill="#ffd43b" stroke="#5c4400" stroke-width="${1.5*u}"/><text x="${x}" y="${y-17*u}" text-anchor="middle" font-size="${9*u}" font-weight="800" font-family="IBM Plex Mono,monospace" fill="#5c4400">${dKm.v}</text></g>`);s.push(lab(x+8*u,y-8*u,"ผู้วิ่ง กม. "+dKm.v,u,"--mtl"));}
+  if(dKm){const x=X(dKm.lo),y=Y(dKm.la);s.push(`<g pointer-events="none"><circle cx="${x}" cy="${y}" r="${16*u}" fill="#ffd43b" opacity=".35"/><path d="M${x} ${y} l${-9*u} ${-14*u} a${10*u} ${10*u} 0 1 1 ${18*u} 0 z" fill="#ffd43b" stroke="#5c4400" stroke-width="${1.5*u}"/><text x="${x}" y="${y-17*u}" text-anchor="middle" font-size="${9*u}" font-weight="800" font-family="IBM Plex Mono,monospace" fill="#5c4400">${dKm.v}</text></g>`);s.push(lab(x+8*u,y-8*u,"ผู้วิ่ง "+KMR[dR].name+" กม. "+dKm.v,u,"--mtl"));}
   if(dSel>=0){const p=DATA.units[dSel];s.push(lab(X(p.lo)+4*u,Y(p.la)-4*u,p.n,u,TCOL[p.t]));}
 }
 let dKm=null;
 const KMPTS=(()=>{const st=DATA.start.find(x=>/START/.test(x.n)),fi=DATA.start.find(x=>/FINISH/.test(x.n));const L=[{n:0,la:st.la,lo:st.lo}].concat(DATA.km.slice().sort((a,b)=>a.n-b.n));L.push({n:42.195,la:fi.la,lo:fi.lo});return L;})();
-const R42=(()=>{const P=DATA.r42,cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot((P[i][1]-P[i-1][1])*KX,(P[i][0]-P[i-1][0])*KY));
-  let prev=0;KMPTS.forEach((k,j)=>{if(j===0){k.s=0;return;}let best=null;
+function mkLine(P){const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot((P[i][1]-P[i-1][1])*KX,(P[i][0]-P[i-1][0])*KY));return {P,cum,len:cum[cum.length-1]};}
+function atS(L,sv){const {P,cum}=L;for(let i=0;i<P.length-1;i++){if(sv<=cum[i+1]){const f=(sv-cum[i])/((cum[i+1]-cum[i])||1);return [P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f];}}return P[P.length-1];}
+const R42=mkLine(DATA.r42);
+(()=>{const {P,cum}=R42;let prev=0;KMPTS.forEach((k,j)=>{if(j===0){k.s=0;return;}let best=null;
     for(let i=0;i<P.length-1;i++){if(cum[i+1]<prev-0.05||cum[i]>prev+3.5)continue;const ax=P[i][1]*KX,ay=P[i][0]*KY,bx=P[i+1][1]*KX,by=P[i+1][0]*KY,px=k.lo*KX,py=k.la*KY,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1e-12;
       const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L2)),d=Math.hypot(ax+t*dx-px,ay+t*dy-py),sv=cum[i]+t*(cum[i+1]-cum[i]);if(sv<prev-0.05)continue;if(!best||d<best.d)best={d,s:sv};}
-    k.s=best&&best.d<0.15?Math.max(prev,best.s):null;if(k.s!=null)prev=k.s;});
-  return {P,cum};})();
-function atS(sv){const {P,cum}=R42;for(let i=0;i<P.length-1;i++){if(sv<=cum[i+1]){const f=(sv-cum[i])/((cum[i+1]-cum[i])||1);return [P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f];}}return P[P.length-1];}
-function kmPoint(v){if(!(v>=0))return null;v=Math.min(v,42.195);
+    k.s=best&&best.d<0.15?Math.max(prev,best.s):null;if(k.s!=null)prev=k.s;});})();
+const KMR={
+  "42":{name:"42K",full:42.195,line:R42,q:[5,10,15,20,25,30,35,40],ph:"เช่น 23 หรือ 23.5",
+    hint:"อ้างอิงหลักกิโลเมตร 1–42 ของ 42K จากแผนที่ KMZ (กม. 0 = Start, 42.195 = Finish) · ทศนิยมคำนวณตามแนวเส้นทางระหว่างหลัก · ระยะถึงหน่วย/รพ. เป็นเส้นตรง"},
+  "10":{name:"10K",full:10,line:mkLine(DATA.r10),q:[1,2,3,4,5,6,7,8,9],ph:"เช่น 4 หรือ 6.5"},
+  "5":{name:"5K",full:5,line:mkLine(DATA.r5),q:[1,2,3,4],ph:"เช่น 2 หรือ 3.5"}};
+["10","5"].forEach(k=>{const R=KMR[k];R.hint=`ประมาณ: แผนที่ KMZ ไม่มีหลักกิโลเมตรของ ${R.name} จึงวัดตามแนวเส้น ${R.name} ที่วาดไว้ (ยาว ${R.line.len.toFixed(2)} กม.) แล้วเทียบสัดส่วนกับ ${R.full} กม. · กม. 0 = ปลายเส้นฝั่งจุดปล่อยตัว · ระยะถึงหน่วย/รพ. เป็นเส้นตรง`;});
+let dR="42";
+function kmPoint(v){if(!(v>=0))return null;const R=KMR[dR];v=Math.min(v,R.full);
+  if(dR!=="42"){const q=atS(R.line,v/R.full*R.line.len);return {v,la:q[0],lo:q[1],approx:true};}
   for(let i=0;i<KMPTS.length-1;i++){const a=KMPTS[i],b=KMPTS[i+1];if(v>=a.n&&v<=b.n){const f=b.n===a.n?0:(v-a.n)/(b.n-a.n);
     if(f===0||f===1){const k=f===0?a:b;return {v,la:k.la,lo:k.lo,a,b,exact:true};}
-    let la=a.la+(b.la-a.la)*f,lo=a.lo+(b.lo-a.lo)*f;if(a.s!=null&&b.s!=null&&b.s>a.s){const q=atS(a.s+(b.s-a.s)*f);la=q[0];lo=q[1];}
+    let la=a.la+(b.la-a.la)*f,lo=a.lo+(b.lo-a.lo)*f;if(a.s!=null&&b.s!=null&&b.s>a.s){const q=atS(R42,a.s+(b.s-a.s)*f);la=q[0];lo=q[1];}
     return {v,la,lo,a,b,exact:false};}}return null;}
+function setRoute(r){dR=r;const R=KMR[r];document.querySelectorAll("#dkmR button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===r));
+  $("dkm").max=R.full;$("dkm").placeholder=R.ph;$("dkmH").textContent=R.hint;
+  $("dkmQ").innerHTML=R.q.map(n=>`<button type="button" data-k="${n}">กม. ${n}</button>`).join("");
+  const v=parseFloat($("dkm").value);setKm(isNaN(v)?null:v,!isNaN(v));}
 const kmLbl=k=>k.n===0?"Start":k.n===42.195?"Finish":"หลัก "+k.n;
 function renderKm(){const box=$("dkmOut");if(!dKm){box.hidden=true;box.innerHTML="";return;}
   const P=dKm,top=DATA.units.map(u=>({u,d:km(P.la,P.lo,u.la,u.lo)})).sort((x,y)=>x.d-y.d).slice(0,3);
   const hs=DATA.h.map(h=>({h,d:km(P.la,P.lo,h.la,h.lo)})).sort((x,y)=>x.d-y.d).slice(0,3);
-  const where=P.exact?kmLbl(P.v===P.b.n?P.b:P.a):"ระหว่าง"+kmLbl(P.a)+" – "+kmLbl(P.b);
-  box.innerHTML=`<div class="hd"><b>กม. ${P.v}</b> · ${where} · ${P.la.toFixed(5)}, ${P.lo.toFixed(5)}</div>
+  const where=P.approx?"ตำแหน่งโดยประมาณตามแนวเส้น "+KMR[dR].name:P.exact?kmLbl(P.v===P.b.n?P.b:P.a):"ระหว่าง"+kmLbl(P.a)+" – "+kmLbl(P.b);
+  box.innerHTML=`<div class="hd"><b>${KMR[dR].name} กม. ${P.v}</b> · ${where} · ${P.la.toFixed(5)}, ${P.lo.toFixed(5)}</div>
   <div class="hd"><b>หน่วยที่ใกล้ที่สุด 3 อันดับ</b></div>
   ${top.map((x,j)=>{const u=x.u,i=DATA.units.indexOf(u),c=CON[u.n]||{},ph=phones(c.phone||"");return `<div class="ditem" role="button" tabindex="0" data-sel="${i}" style="--c:var(${TCOL[u.t]})"><span class="no">${u._no}</span><div>
     <div class="n">${j+1}. ${esc(u.n)} <span class="s">· ${fmt(x.d)}</span></div>${u.d?`<div class="s">ที่ ${esc(u.d)}</div>`:""}
@@ -540,13 +557,14 @@ function selectUnit(i,zoomIn){dSel=i;const u=DATA.units[i],c=CON[u.n]||{};
   renderDash();drawMap();const el=document.querySelector(`.ditem[data-sel="${i}"]`);if(el&&!zoomIn)el.scrollIntoView({block:"nearest",behavior:"smooth"});}
 $("dFilter").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;dF=(b.dataset.f===dF&&dF!=="ALL")?"ALL":b.dataset.f;dSel=-1;renderDash();drawMap();};
 $("dq").oninput=renderDash;
-$("dkmQ").innerHTML=[5,10,15,20,25,30,35,40].map(n=>`<button type="button" data-k="${n}">กม. ${n}</button>`).join("");
+$("dkmR").onclick=e=>{const b=e.target.closest("[data-r]");if(b&&b.dataset.r!==dR)setRoute(b.dataset.r);};
+{const R=KMR["42"];$("dkmH").textContent=R.hint;$("dkmQ").innerHTML=R.q.map(n=>`<button type="button" data-k="${n}">กม. ${n}</button>`).join("");}
 $("dkmQ").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;$("dkm").value=b.dataset.k;setKm(+b.dataset.k,true);};
 $("dkm").oninput=()=>{const v=parseFloat($("dkm").value);setKm(isNaN(v)?null:v,false);};
 $("dkm").onkeydown=e=>{if(e.key==="Enter"){const v=parseFloat($("dkm").value);setKm(isNaN(v)?null:v,true);$("dkm").blur();}};
 $("dkm").onchange=()=>{const v=parseFloat($("dkm").value);setKm(isNaN(v)?null:v,true);};
 $("dkmX").onclick=()=>{$("dkm").value="";setKm(null,false);};
-$("dkmOut").onclick=e=>{if(e.target.closest("#dkmGo")&&dKm){showView("find");setHere({name:"ผู้วิ่ง 42K กม. "+dKm.v,la:dKm.la,lo:dKm.lo});return;}
+$("dkmOut").onclick=e=>{if(e.target.closest("#dkmGo")&&dKm){showView("find");setHere({name:"ผู้วิ่ง "+KMR[dR].name+" กม. "+dKm.v,la:dKm.la,lo:dKm.lo});return;}
   if(e.target.closest("a"))return;const it=e.target.closest("[data-sel]");if(it)selectUnit(+it.dataset.sel,true);};
 $("dlist").onclick=e=>{const f=e.target.closest("[data-find]");if(f){const u=DATA.units[+f.dataset.find];showView("find");setHere({name:u.n+(u.d?" · "+u.d:""),la:u.la,lo:u.lo});return;}
   if(e.target.closest("a"))return;const it=e.target.closest("[data-sel]");if(it)selectUnit(+it.dataset.sel,true);};
