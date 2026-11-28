@@ -109,6 +109,17 @@ input:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{o
 .ans .n{font-weight:700;font-size:1.05rem;line-height:1.3;min-width:0}
 .ans .d{font-family:var(--font-num);font-weight:500;white-space:nowrap}
 .ans .s{font-size:.84rem;color:var(--muted)}
+.rk{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;border-top:1px dashed var(--line);padding-top:8px}
+.rk .no{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--rc);color:#fff;font-family:var(--font-num);font-weight:700;font-size:.82rem}
+.rk .rb{display:grid;gap:3px;min-width:0}
+.rk .rt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rk .rt b{font-size:1rem}
+.rk .tg{font-size:.68rem;font-weight:700;color:#fff;background:var(--rc);border-radius:999px;padding:0 7px}
+.rk .d{font-family:var(--font-num);font-weight:500;white-space:nowrap}
+.rk .acts a.pri{background:var(--rc);border-color:var(--rc)}
+.pn{font-family:var(--font-num);color:var(--ink);white-space:nowrap}
+.more .hr span:first-child{min-width:0}
+.mini{font-size:.76rem;font-weight:600;text-decoration:none;color:var(--hosp);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
 .phone{font-family:var(--font-num);font-size:.86rem;background:var(--bg);border-radius:8px;padding:7px 10px;user-select:all;word-break:break-word}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .acts a,.acts button{font:inherit;font-size:.85rem;font-weight:600;text-decoration:none;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
@@ -315,27 +326,25 @@ function renderAnswers(){
   const aids=DATA.aid.map(a=>({a,d:km(here.la,here.lo,a.la,a.lo)})).sort((x,y)=>x.d-y.d);
   const hs=DATA.h.map(h=>({h,d:km(here.la,here.lo,h.la,h.lo)})).sort((x,y)=>x.d-y.d);
   const a=aids[0], h=hs[0], kb=nearestCourse(), bd=km(here.la,here.lo,BASE.la,BASE.lo);
-  const near=L=>L.map(u=>({u,d:km(here.la,here.lo,u.la,u.lo)})).sort((x,y)=>x.d-y.d)[0];
-  const nb=near(DATA.bls), nm=near(DATA.mtl), ca=CON[a.a.n]||{}, cph=phones(ca.phone||"");
-  $("aAid").innerHTML=`<div class="k">หน่วยรถพยาบาล (ALS) ใกล้สุด</div>
-    <div class="top"><div class="n">${esc(a.a.n)}</div><div class="d">${fmt(a.d)}</div></div>
-    ${a.a.d?`<div class="s">${esc(a.a.d)}</div>`:""}
-    ${ca.name||ca.phone?`<div class="s">ผู้ประสานงาน: ${esc(ca.name||"-")}${ca.phone?" · "+esc(ca.phone):""}${ca.radio?" · วิทยุ "+esc(ca.radio):""}</div>`:""}
+  const top3=DATA.units.map(u=>({u,d:km(here.la,here.lo,u.la,u.lo)})).sort((x,y)=>x.d-y.d).slice(0,3);
+  const TC={ALS:"--aid",BLS:"--water",MTL:"--mtl"};
+  $("aAid").innerHTML=`<div class="k">จุดปฐมพยาบาลใกล้สุด 3 อันดับ</div>
     <div class="s">คุณอยู่ใกล้ 42K กม. ${kb.k.n} (${fmt(kb.d)})</div>
-    <div class="acts"><a class="pri" href="${dir(here,a.a)}" target="_blank" rel="noopener">นำทางไป ${esc(a.a.n)}</a>${cph.slice(0,1).map(n=>`<a href="tel:${n}">โทรผู้ประสาน</a>`).join("")}</div>
-    <div class="more">
-      ${aids.slice(1,2).map(x=>`<div><span>ALS ถัดไป: ${esc(x.a.n)}${x.a.d?" · "+esc(x.a.d):""}</span><span>${fmt(x.d)}</span></div>`).join("")}
-      ${nb?`<div><span>BLS ใกล้สุด: ${esc(nb.u.n)}${nb.u.d?" · "+esc(nb.u.d):""}${(CON[nb.u.n]||{}).phone?" · "+esc(CON[nb.u.n].org||"")+" โทร "+esc(CON[nb.u.n].phone):""}</span><span>${fmt(nb.d)}</span></div>`:""}
-      ${nm?`<div><span>MTL ใกล้สุด: ${esc(nm.u.n)}${nm.u.d?" · "+esc(nm.u.d):""}</span><span>${fmt(nm.d)}</span></div>`:""}
-    </div>`;
+    ${top3.map((x,i)=>{const u=x.u,c=CON[u.n]||{},cp=phones(c.phone||"");return `<div class="rk" style="--rc:var(${TC[u.t]})">
+      <span class="no">${i+1}</span>
+      <div class="rb"><div class="rt"><b>${esc(u.n)}</b><span class="tg">${u.t}</span></div>
+        ${u.d?`<div class="s">${esc(u.d)}</div>`:""}
+        ${c.org||c.name?`<div class="s">${esc([c.org,c.name].filter(Boolean).join(" · "))}${c.phone?" · <span class=\"pn\">"+esc(c.phone)+"</span>":""}</div>`:`<div class="s">ผู้ประสาน: รอข้อมูล</div>`}
+        <div class="acts"><a class="pri" href="${dir(here,u)}" target="_blank" rel="noopener">นำทาง</a>${cp.slice(0,1).map(n=>`<a href="tel:${n}">โทร ${n}</a>`).join("")}</div></div>
+      <span class="d">${fmt(x.d)}</span></div>`;}).join("")}`;
   const ph=phones(h.h.p);
-  $("aHosp").innerHTML=`<div class="k">โรงพยาบาลใกล้สุด</div>
+  $("aHosp").innerHTML=`<div class="k">โรงพยาบาลใกล้สุด 5 อันดับ</div>
     <div class="top"><div class="n">${esc(h.h.n)}</div><div class="d">${fmt(h.d)}</div></div>
     <div class="s">${esc(TYPE_TH[h.h.t]||h.h.t)}</div>
     ${h.h.p?`<div class="phone">${esc(h.h.p)}</div>`:`<div class="s">ไม่มีเบอร์ในชีต</div>`}
     <div class="acts">${ph.slice(0,2).map(n=>`<a class="pri" href="tel:${n}">โทร ${n}</a>`).join("")}
       <a href="${dir(here,h.h)}" target="_blank" rel="noopener">นำทางไป รพ.</a>${h.h.p?`<button data-copy="${esc(h.h.p)}">คัดลอกเบอร์</button>`:""}</div>
-    <div class="more">${hs.slice(1,4).map(x=>`<div><span>${esc(x.h.n)}${x.h.p?" · "+esc(x.h.p):""}</span><span>${fmt(x.d)}</span></div>`).join("")}</div>`;
+    <div class="more">${hs.slice(1,5).map((x,i)=>{const p2=phones(x.h.p);return `<div class="hr"><span><b>${i+2}.</b> ${esc(x.h.n)}${x.h.p?` · <span class="pn">${esc(x.h.p)}</span>`:""}${p2.slice(0,1).map(n=>` <a class="mini" href="tel:${n}">โทร</a>`).join("")} <a class="mini" href="${dir(here,x.h)}" target="_blank" rel="noopener">นำทาง</a></span><span>${fmt(x.d)}</span></div>`;}).join("")}</div>`;
   ROUTE=routeToBase();
   const R=ROUTE;
   $("aBase").innerHTML=`<div class="k">กลับฐานตามเส้นทางรถพยาบาล (กองอำนวยการ สนามหลวง)</div>
